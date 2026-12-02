@@ -18,7 +18,7 @@ const CASES = [
   ['react-textarea', '/react-textarea.html', '#box', 'native-setter', 'react-textarea'],
   ['plain-contenteditable', '/plain-contenteditable.html', '#box', 'exec-command', null],
   ['owned-contenteditable', '/owned-contenteditable.html', '#box', 'paste', null],
-  ['lexical', '/lexical.html', '#box', 'paste', 'lexical'],
+  ['lexical', '/lexical.html', '#box[contenteditable=true]', 'paste', 'lexical'],
   ['quill', '/quill.html', '#box .ql-editor', 'paste', 'quill'],
   ['tiptap', '/tiptap.html', '#box .ProseMirror', 'paste', 'tiptap'],
   ['draft', '/draft.html', '#root .public-DraftEditor-content', 'paste', 'draft'],
@@ -29,10 +29,14 @@ for (const [name, url, target, rung, dist] of CASES) {
   test('probe v3 on mocked host / ' + name, async ({ page }) => {
     test.skip(!!dist && !fs.existsSync('fixtures/dist/' + dist + '.js'), 'bundle not built');
     await page.context().route('https://www.threads.com/**', async (route) => {
+      const p = new URL(route.request().url()).pathname;
+      if (p.startsWith('/dist/')) {
+        const rs = await route.fetch({ url: BASE + p });
+        await route.fulfill({ status: 200, contentType: 'text/javascript; charset=utf-8', body: await rs.text() });
+        return;
+      }
       const r = await route.fetch({ url: BASE + url });
-      let body = await r.text();
-      body = body.split('src="/dist/').join('src="' + BASE + '/dist/');
-      await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body });
+      await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: await r.text() });
     });
     await page.goto('https://www.threads.com/');
     await page.waitForSelector(target);
@@ -42,7 +46,7 @@ for (const [name, url, target, rung, dist] of CASES) {
     const res = JSON.parse(await page.locator('pre#out').innerText());
     fs.mkdirSync('results', { recursive: true });
     fs.appendFileSync('results/probe.jsonl', JSON.stringify({ fixture: name, verdict: res.verdict, used: res.used, framework: res.element && res.element.framework }) + '\n');
-    expect(res.verdict).toBe('verified');
+    expect(res.verdict, JSON.stringify(res)).toBe('verified');
     expect(res.used).toBe(rung);
     expect(await page.evaluate(() => window.__sent || 0)).toBe(0);
   });
