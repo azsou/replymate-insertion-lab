@@ -1,0 +1,8 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>placeholder only</title>
+<div style="position:relative;width:400px">
+  <div id="ph" class="placeholder" style="position:absolute;left:6px;top:6px;color:#999">Message #general</div>
+  <div id="box" contenteditable="true" role="textbox" aria-label="Message" style="min-height:36px;border:1px solid #999;padding:6px"></div>
+</div>
+<script>var b=document.getElementById('box'),p=document.getElementById('ph');b.addEventListener('input',function(){p.style.display=b.textContent.trim()?'none':'block'});</script>
