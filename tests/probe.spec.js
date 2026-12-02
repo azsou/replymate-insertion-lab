@@ -28,6 +28,10 @@ const CASES = [
 for (const [name, url, target, rung, dist] of CASES) {
   test('probe v3 on mocked host / ' + name, async ({ page }) => {
     test.skip(!!dist && !fs.existsSync('fixtures/dist/' + dist + '.js'), 'bundle not built');
+    const errors = [];
+    page.on('pageerror', (e) => errors.push('pageerror: ' + String(e.message).slice(0, 200)));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text().slice(0, 200)); });
+    page.on('requestfailed', (r) => errors.push('requestfailed: ' + r.url().slice(0, 120)));
     await page.context().route('https://www.threads.com/**', async (route) => {
       const p = new URL(route.request().url()).pathname;
       if (p.startsWith('/dist/')) {
@@ -45,10 +49,12 @@ for (const [name, url, target, rung, dist] of CASES) {
     await page.locator('button#run').click();
     await expect(page.locator('pre#out')).toContainText('verdict', { timeout: 15000 });
     const res = JSON.parse(await page.locator('pre#out').innerText());
+    const boxAttrs = await page.evaluate((t) => { const b = document.querySelector(t); return b ? b.outerHTML.slice(0, 200) : 'none'; }, target);
+    const diag = JSON.stringify({ res, errors: errors.slice(0, 5), box: boxAttrs });
     fs.mkdirSync('results', { recursive: true });
     fs.appendFileSync('results/probe.jsonl', JSON.stringify({ fixture: name, verdict: res.verdict, used: res.used, framework: res.element && res.element.framework }) + '\n');
-    expect(res.verdict, JSON.stringify(res)).toBe('verified');
-    expect(res.used).toBe(rung);
+    expect(res.verdict, diag).toBe('verified');
+    expect(res.used, diag).toBe(rung);
     expect(await page.evaluate(() => window.__sent || 0)).toBe(0);
   });
 }
