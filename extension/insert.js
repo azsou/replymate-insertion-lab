@@ -2,9 +2,16 @@
   function isTextControl(el) {
     return el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement;
   }
+  function strip(s) {
+    return s.split(String.fromCharCode(0x200b)).join('').split(String.fromCharCode(0xfeff)).join('').split(String.fromCharCode(0xa0)).join(' ');
+  }
   function readBack(el) {
     if (isTextControl(el)) return el.value;
-    return el.innerText || el.textContent || '';
+    var t = el.innerText || el.textContent || '';
+    // editors such as Slate render the placeholder INSIDE the editable; do not count it as content
+    var ph = el.querySelector('[data-slate-placeholder],[data-placeholder]');
+    if (ph && ph.textContent) t = t.split(ph.textContent).join('');
+    return strip(t);
   }
   // tolerant compare: CRLF and blank-line differences (paragraph editors) do not count as a mismatch
   function norm(s) {
@@ -87,13 +94,13 @@
         tried.push({ s: s, ok: false, rb: false, sig: null, err: String(e && e.message || e) });
         continue;
       }
-      await settle(80);
+      await settle(150);
       var rbOk = norm(readBack(el)) === norm(text);
       var sig = signalOn(opts.signal);
       var sigOk = (sig === null || before === true) ? true : sig === true;
       var ok = rbOk && sigOk;
       if (ok) {
-        await settle(120);
+        await settle(300);
         var stillThere = norm(readBack(el)) === norm(text);
         var sig2 = signalOn(opts.signal);
         var sigStill = (sig2 === null || before === true) ? true : sig2 === true;

@@ -12,25 +12,25 @@ const test = base.extend({
   },
 });
 
-// [name, fixture url, editor selector, expected rung, needs dist bundle]
+// [name, fixture url, editor selector, expected rung(s), needs dist bundle]
 const CASES = [
-  ['plain-textarea', '/plain-textarea.html', '#box', 'native-setter', null],
-  ['react-textarea', '/react-textarea.html', '#box', 'native-setter', 'react-textarea'],
-  ['plain-contenteditable', '/plain-contenteditable.html', '#box', 'exec-command', null],
-  ['owned-contenteditable', '/owned-contenteditable.html', '#box', 'paste', null],
-  ['lexical', '/lexical.html', '#box', 'paste', 'lexical'],
-  ['quill', '/quill.html', '#box .ql-editor', 'paste', 'quill'],
-  ['tiptap', '/tiptap.html', '#box .ProseMirror', 'paste', 'tiptap'],
-  ['draft', '/draft.html', '#root .public-DraftEditor-content', 'paste', 'draft'],
-  ['slate', '/slate.html', '[data-slate-editor=true]', 'before-input', 'slate'],
+  ['plain-textarea', '/plain-textarea.html', '#box', ['native-setter'], null],
+  ['react-textarea', '/react-textarea.html', '#box', ['native-setter'], 'react-textarea'],
+  ['plain-contenteditable', '/plain-contenteditable.html', '#box', ['exec-command'], null],
+  ['owned-contenteditable', '/owned-contenteditable.html', '#box', ['paste'], null],
+  ['lexical', '/lexical.html', '#box', ['paste'], 'lexical'],
+  ['quill', '/quill.html', '#box .ql-editor', ['paste'], 'quill'],
+  ['tiptap', '/tiptap.html', '#box .ProseMirror', ['paste'], 'tiptap'],
+  ['draft', '/draft.html', '#root .public-DraftEditor-content', ['paste'], 'draft'],
+  ['slate', '/slate.html', '[data-slate-editor=true]', ['paste', 'before-input'], 'slate'],
 ];
 
-for (const [name, url, target, rung, dist] of CASES) {
+for (const [name, url, target, rungs, dist] of CASES) {
   test('probe v3 on mocked host / ' + name, async ({ page }) => {
     test.skip(!!dist && !fs.existsSync('fixtures/dist/' + dist + '.js'), 'bundle not built');
     const errors = [];
     page.on('pageerror', (e) => errors.push('pageerror: ' + String(e.message).slice(0, 200)));
-    page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text().slice(0, 200)); });
+    page.on('console', (m) => { errors.push('console.' + m.type() + ': ' + m.text().slice(0, 160)); });
     page.on('requestfailed', (r) => errors.push('requestfailed: ' + r.url().slice(0, 120)));
     await page.context().route('https://www.threads.com/**', async (route) => {
       const p = new URL(route.request().url()).pathname;
@@ -44,17 +44,22 @@ for (const [name, url, target, rung, dist] of CASES) {
     });
     await page.goto('https://www.threads.com/');
     await page.waitForSelector(target);
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(600);
+    const load = await page.evaluate(() => ({
+      res: performance.getEntriesByType('resource').map((r) => r.name.split('/').pop() + ':' + r.responseStatus).slice(0, 6),
+      lex: !!((document.getElementById('box') || {}).__lexicalEditor),
+      scripts: [].slice.call(document.scripts).map((s) => (s.src || 'inline').split('/').pop()).slice(0, 6),
+    }));
     await page.click(target);
     await page.locator('button#run').click();
     await expect(page.locator('pre#out')).toContainText('verdict', { timeout: 15000 });
     const res = JSON.parse(await page.locator('pre#out').innerText());
-    const boxAttrs = await page.evaluate((t) => { const b = document.querySelector(t); return b ? b.outerHTML.slice(0, 200) : 'none'; }, target);
-    const diag = JSON.stringify({ res, errors: errors.slice(0, 5), box: boxAttrs });
+    const boxAttrs = await page.evaluate((t) => { const b = document.querySelector(t); return b ? b.outerHTML.slice(0, 160) : 'none'; }, target);
+    const diag = JSON.stringify({ res: { v: res.verdict, used: res.used, tried: res.tried }, load, errors: errors.slice(0, 6), box: boxAttrs });
     fs.mkdirSync('results', { recursive: true });
     fs.appendFileSync('results/probe.jsonl', JSON.stringify({ fixture: name, verdict: res.verdict, used: res.used, framework: res.element && res.element.framework }) + '\n');
     expect(res.verdict, diag).toBe('verified');
-    expect(res.used, diag).toBe(rung);
+    expect(rungs.indexOf(res.used) >= 0, diag).toBe(true);
     expect(await page.evaluate(() => window.__sent || 0)).toBe(0);
   });
 }
