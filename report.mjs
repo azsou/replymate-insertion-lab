@@ -12,6 +12,7 @@ const m = readJsonl('matrix.jsonl');
 const l = readJsonl('locator.jsonl');
 const b = readJsonl('build.jsonl');
 const pe = readJsonl('pageerrors.jsonl');
+const ml = readJsonl('multiline.jsonl');
 let out = '<!-- rm-lab-report -->\n## ReplyMate insertion lab: results\n\n';
 
 out += '### Build\n\n| fixture | ok | detail |\n|---|---|---|\n';
@@ -35,6 +36,11 @@ for (const f of fixtures) {
 }
 if (pe.length) {
   out += '\nPage errors (first 8):\n' + pe.slice(0, 8).map((p) => '- ' + p.fixture + '/' + p.strategy + ': ' + p.error).join('\n') + '\n';
+}
+
+if (ml.length) {
+  out += '\n### Multi-line text (auto ladder, measured)\n\n| fixture | verified ok | rung sequence | editor model matches | DOM matches |\n|---|---|---|---|---|\n';
+  for (const r of ml) out += '| ' + r.fixture + ' | ' + r.ok + ' | ' + r.seq + ' | ' + r.modelOk + ' | ' + r.domOk + ' |\n';
 }
 
 out += '\n### Locator re-find after DOM changes\n\n| scenario | status | ratio | gap | matched id | expected behavior |\n|---|---|---|---|---|---|\n';

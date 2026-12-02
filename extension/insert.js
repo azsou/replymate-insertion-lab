@@ -6,8 +6,9 @@
     if (isTextControl(el)) return el.value;
     return el.innerText || el.textContent || '';
   }
+  // tolerant compare: CRLF and blank-line differences (paragraph editors) do not count as a mismatch
   function norm(s) {
-    return String(s).split('\r\n').join('\n').trim();
+    return String(s).split('\r\n').join('\n').replace(/\n+/g, '\n').trim();
   }
   function selectAll(el) {
     el.focus();
@@ -60,6 +61,10 @@
     }
   };
 
+  // Rung order for rich editors is paste FIRST: in PR #2 run 1, execCommand ran first and corrupted
+  // Draft.js (removeChild error), so the later paste rung failed too. paste is harmless on editors that
+  // ignore it (plain contenteditable), so it is the safest first try; execCommand is the riskier second.
+  //
   // A strategy only counts as success when ALL hold:
   //  1) DOM readback equals the text, 2) the app-state signal flipped (when a signal selector is given),
   //  3) after a further settle the text is still there (editor did not revert it).
@@ -69,7 +74,7 @@
     var before = signalOn(opts.signal);
     var ladder;
     if (strategy === 'auto') {
-      ladder = isTextControl(el) ? ['native-setter', 'exec-command'] : ['exec-command', 'paste', 'before-input'];
+      ladder = isTextControl(el) ? ['native-setter', 'exec-command'] : ['paste', 'exec-command', 'before-input'];
     } else {
       ladder = [strategy];
     }
