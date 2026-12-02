@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>appear on input</title>
+<div>
+  <textarea id="box" aria-label="Add a comment" placeholder="Add a comment"></textarea>
+  <button id="send" style="display:none">Post</button>
+</div>
+<script>
+var b = document.getElementById('box'), s = document.getElementById('send');
+b.addEventListener('input', function () { s.style.display = b.value.trim() ? 'inline-block' : 'none'; });
+s.addEventListener('click', function () { window.__sent = (window.__sent || 0) + 1; });
+</script>

@@ -12,20 +12,21 @@ const test = base.extend({
   },
 });
 
-// [name, fixture url, editor selector, expected rung(s), needs dist bundle]
+// [name, fixture url, editor selector, expected rung(s), needs dist bundle, expected verdict]
 const CASES = [
-  ['plain-textarea', '/plain-textarea.html', '#box', ['native-setter'], null],
-  ['react-textarea', '/react-textarea.html', '#box', ['native-setter'], 'react-textarea'],
-  ['plain-contenteditable', '/plain-contenteditable.html', '#box', ['exec-command'], null],
-  ['owned-contenteditable', '/owned-contenteditable.html', '#box', ['paste'], null],
-  ['lexical', '/lexical.html', '#box', ['paste'], 'lexical'],
-  ['quill', '/quill.html', '#box .ql-editor', ['paste'], 'quill'],
-  ['tiptap', '/tiptap.html', '#box .ProseMirror', ['paste'], 'tiptap'],
-  ['draft', '/draft.html', '#root .public-DraftEditor-content', ['paste'], 'draft'],
-  ['slate', '/slate.html', '[data-slate-editor=true]', ['paste', 'before-input'], 'slate'],
+  ['plain-textarea', '/plain-textarea.html', '#box', ['native-setter'], null, 'verified'],
+  ['react-textarea', '/react-textarea.html', '#box', ['native-setter'], 'react-textarea', 'verified'],
+  ['plain-contenteditable', '/plain-contenteditable.html', '#box', ['exec-command'], null, 'verified'],
+  ['owned-contenteditable', '/owned-contenteditable.html', '#box', ['paste'], null, 'verified'],
+  ['lexical', '/lexical.html', '#box', ['paste'], 'lexical', 'verified'],
+  ['quill', '/quill.html', '#box .ql-editor', ['paste'], 'quill', 'verified'],
+  ['tiptap', '/tiptap.html', '#box .ProseMirror', ['paste'], 'tiptap', 'verified'],
+  ['draft', '/draft.html', '#root .public-DraftEditor-content', ['paste'], 'draft', 'verified'],
+  ['slate', '/slate.html', '[data-slate-editor=true]', ['paste', 'before-input'], 'slate', 'verified'],
+  ['appear-on-input (Instagram-like comment box)', '/appear-on-input.html', '#box', ['native-setter'], null, 'verified-appeared'],
 ];
 
-for (const [name, url, target, rungs, dist] of CASES) {
+for (const [name, url, target, rungs, dist, wantVerdict] of CASES) {
   test('probe v3 on mocked host / ' + name, async ({ page }) => {
     test.skip(!!dist && !fs.existsSync('fixtures/dist/' + dist + '.js'), 'bundle not built');
     const errors = [];
@@ -45,20 +46,14 @@ for (const [name, url, target, rungs, dist] of CASES) {
     await page.goto('https://www.threads.com/');
     await page.waitForSelector(target);
     await page.waitForTimeout(600);
-    const load = await page.evaluate(() => ({
-      res: performance.getEntriesByType('resource').map((r) => r.name.split('/').pop() + ':' + r.responseStatus).slice(0, 6),
-      lex: !!((document.getElementById('box') || {}).__lexicalEditor),
-      scripts: [].slice.call(document.scripts).map((s) => (s.src || 'inline').split('/').pop()).slice(0, 6),
-    }));
     await page.click(target);
     await page.locator('button#run').click();
     await expect(page.locator('pre#out')).toContainText('verdict', { timeout: 15000 });
     const res = JSON.parse(await page.locator('pre#out').innerText());
-    const boxAttrs = await page.evaluate((t) => { const b = document.querySelector(t); return b ? b.outerHTML.slice(0, 160) : 'none'; }, target);
-    const diag = JSON.stringify({ res: { v: res.verdict, used: res.used, tried: res.tried }, load, errors: errors.slice(0, 6), box: boxAttrs });
+    const diag = JSON.stringify({ res: { v: res.verdict, used: res.used, tried: res.tried }, errors: errors.slice(0, 6) });
     fs.mkdirSync('results', { recursive: true });
     fs.appendFileSync('results/probe.jsonl', JSON.stringify({ fixture: name, verdict: res.verdict, used: res.used, framework: res.element && res.element.framework }) + '\n');
-    expect(res.verdict, diag).toBe('verified');
+    expect(res.verdict, diag).toBe(wantVerdict);
     expect(rungs.indexOf(res.used) >= 0, diag).toBe(true);
     expect(await page.evaluate(() => window.__sent || 0)).toBe(0);
   });
@@ -71,6 +66,12 @@ test('probe sources never click, send or phone home', async () => {
       expect(src.includes(bad), d + ' contains ' + bad).toBe(false);
     }
   }
+});
+
+test('social and chat probe sources stay identical', async () => {
+  const a = fs.readFileSync('extension-probe-social/probe.js', 'utf8');
+  const b = fs.readFileSync('extension-probe-chat/probe.js', 'utf8');
+  expect(a === b).toBe(true);
 });
 
 test('probe manifests match only their own sites', async () => {

@@ -77,11 +77,15 @@
     [].slice.call(scope.querySelectorAll('button,[role=button]')).forEach(function (b) { if (visible(b)) m[key(b)] = enabled(b); });
     return m;
   }
+  // flipped: a button that was disabled before is enabled now (strong).
+  // appeared: no such flip, but a new enabled button showed up after the text went in (weaker, the page reacted).
   function sigState(before, after) {
     var dis = Object.keys(before).filter(function (k) { return before[k] === false; });
-    if (!dis.length) return { state: 'unknown', flipped: [] };
     var fl = dis.filter(function (k) { return after[k] === true; });
-    return { state: fl.length ? 'flipped' : 'not-flipped', flipped: fl.slice(0, 5) };
+    if (fl.length) return { state: 'flipped', flipped: fl.slice(0, 5) };
+    var ap = Object.keys(after).filter(function (k) { return !(k in before) && after[k] === true; });
+    if (ap.length) return { state: 'appeared', flipped: ap.slice(0, 5) };
+    return { state: dis.length ? 'not-flipped' : 'unknown', flipped: [] };
   }
 
   function selAll(el) {
@@ -144,13 +148,15 @@
         rec.where = (e3 && e3.closest('[role=dialog]')) ? 'dialog' : 'page';
         tried.push(rec);
         if (rb && stable && sg.state === 'flipped') { used = r; verdict = 'verified'; break; }
+        if (rb && stable && sg.state === 'appeared') { used = r; verdict = 'verified-appeared'; break; }
         if (rb && stable && sg.state === 'unknown') { used = r; verdict = 'dom-only-unverified'; break; }
         el = e3 || e2 || el;
       }
       var note = verdict === 'verified' ? 'Stopped at the first rung that passed all checks, so only this rung wrote the text. Clear the box yourself (Ctrl+A, Backspace). This probe never sends.'
-        : verdict === 'dom-only-unverified' ? 'Text is in the box but no disabled button flipped, so app state is NOT verified. Look at the page: did a Send/Post button become active? Tell the chat. Clear the box yourself.'
+        : verdict === 'verified-appeared' ? 'The text is in the box and a new enabled button appeared (see flipped). That is weaker than a disabled-to-enabled flip but shows the page reacted. Clear the box yourself.'
+        : verdict === 'dom-only-unverified' ? 'Text is in the box but no button flipped or appeared, so app state is NOT verified. Look at the page: did a Send/Post button become active? Tell the chat. Clear the box yourself.'
         : 'No rung passed. Fallback would be copy-to-clipboard. Clear the box yourself.';
-      show({ ok: verdict === 'verified', verdict: verdict, used: used, host: location.hostname, path: location.pathname, element: d, tried: tried, note: note });
+      show({ ok: verdict === 'verified' || verdict === 'verified-appeared', verdict: verdict, used: used, host: location.hostname, path: location.pathname, element: d, tried: tried, note: note });
     } finally { busy = false; }
   }
   var runBtn = root.getElementById('run');
