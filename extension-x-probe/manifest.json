@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "ReplyMate X paste probe (lab, manual)",
+  "version": "0.0.1",
+  "description": "One-click probe: tries the paste-first ladder on the X reply box. Never clicks Reply. Lab only.",
+  "content_scripts": [
+    {
+      "matches": ["https://x.com/*"],
+      "js": ["insert.js", "probe.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
