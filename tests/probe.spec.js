@@ -18,7 +18,7 @@ const CASES = [
   ['react-textarea', '/react-textarea.html', '#box', 'native-setter', 'react-textarea'],
   ['plain-contenteditable', '/plain-contenteditable.html', '#box', 'exec-command', null],
   ['owned-contenteditable', '/owned-contenteditable.html', '#box', 'paste', null],
-  ['lexical', '/lexical.html', '#box[contenteditable=true]', 'paste', 'lexical'],
+  ['lexical', '/lexical.html', '#box', 'paste', 'lexical'],
   ['quill', '/quill.html', '#box .ql-editor', 'paste', 'quill'],
   ['tiptap', '/tiptap.html', '#box .ProseMirror', 'paste', 'tiptap'],
   ['draft', '/draft.html', '#root .public-DraftEditor-content', 'paste', 'draft'],
@@ -40,6 +40,7 @@ for (const [name, url, target, rung, dist] of CASES) {
     });
     await page.goto('https://www.threads.com/');
     await page.waitForSelector(target);
+    await page.waitForTimeout(400);
     await page.click(target);
     await page.locator('button#run').click();
     await expect(page.locator('pre#out')).toContainText('verdict', { timeout: 15000 });
