@@ -1,0 +1,7 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>real Quill</title>
+<div id="box" style="min-height:40px;border:1px solid #999"></div>
+<button id="send" disabled>Reply</button>
+<script>document.getElementById('send').addEventListener('click', function () { window.__sent = (window.__sent || 0) + 1; });</script>
+<script src="/dist/quill.js"></script>

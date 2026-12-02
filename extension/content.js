@@ -9,14 +9,13 @@
   }
 
   document.addEventListener('rm-insert', function () {
-    try {
-      var c = cmd();
-      var el = document.querySelector(c.selector);
-      if (!el) return out({ ok: false, error: 'no element' });
-      out(window.RM_INSERT.run(el, c.text, c.strategy));
-    } catch (e) {
+    var c;
+    try { c = cmd(); } catch (e) { return out({ ok: false, error: 'bad cmd' }); }
+    var el = document.querySelector(c.selector);
+    if (!el) return out({ ok: false, error: 'no element' });
+    Promise.resolve(window.RM_INSERT.run(el, c.text, c.strategy, { signal: c.signal })).then(out, function (e) {
       out({ ok: false, error: String(e && e.message || e) });
-    }
+    });
   });
 
   document.addEventListener('rm-relocate', function () {

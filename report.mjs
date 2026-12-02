@@ -10,22 +10,31 @@ function readJsonl(f) {
 
 const m = readJsonl('matrix.jsonl');
 const l = readJsonl('locator.jsonl');
+const b = readJsonl('build.jsonl');
+const pe = readJsonl('pageerrors.jsonl');
 let out = '<!-- rm-lab-report -->\n## ReplyMate insertion lab: results\n\n';
 
+out += '### Build\n\n| fixture | ok | detail |\n|---|---|---|\n';
+for (const r of b) out += '| ' + r.name + ' | ' + r.ok + ' | ' + String(r.versions || r.error || '').split('|').join('/').split('\n').join(' ').slice(0, 300) + ' |\n';
+
 const fixtures = [...new Set(m.map((r) => r.fixture))];
-const strategies = [...new Set(m.map((r) => r.strategy))];
-out += '### Insertion matrix\n\nOK = DOM readback matched AND app state updated (Send enabled). DOM-only = text visible but app state not updated. FAIL = readback mismatch. Send clicks must be 0.\n\n';
+const strategies = [...new Set(m.filter((r) => r.strategy).map((r) => r.strategy))];
+out += '\n### Insertion matrix\n\nOK = DOM readback + app signal (Send enabled) + editor model all agree. DOM-only = text visible but app/model not updated. FAIL = readback mismatch. auto cell shows the rung sequence (+ verified, - rejected) or fallback=copy.\n\n';
 out += '| fixture | ' + strategies.join(' | ') + ' |\n|---|' + strategies.map(() => '---').join('|') + '|\n';
 for (const f of fixtures) {
   const cells = strategies.map((s) => {
     const r = m.find((x) => x.fixture === f && x.strategy === s);
     if (!r) return '-';
-    let c = r.readbackOk && r.appState ? 'OK' : r.readbackOk ? 'DOM-only' : 'FAIL';
-    if (s === 'auto' && r.used) c += ' (' + r.used + ')';
+    if (r.status === 'NOT_BUILT') return 'NOT_BUILT';
+    let c = r.readbackOk && r.appState && r.modelOk !== false ? 'OK' : r.readbackOk ? 'DOM-only' : 'FAIL';
+    if (s === 'auto') c += ' [' + (r.seq || '') + (r.fallback ? ' fallback=' + r.fallback : '') + ']';
     if (r.sent) c += ' SENT!';
     return c;
   });
   out += '| ' + f + ' | ' + cells.join(' | ') + ' |\n';
+}
+if (pe.length) {
+  out += '\nPage errors (first 8):\n' + pe.slice(0, 8).map((p) => '- ' + p.fixture + '/' + p.strategy + ': ' + p.error).join('\n') + '\n';
 }
 
 out += '\n### Locator re-find after DOM changes\n\n| scenario | status | ratio | gap | matched id | expected behavior |\n|---|---|---|---|---|---|\n';
@@ -42,14 +51,15 @@ try {
     (suite.specs || []).forEach((sp) => {
       if (!sp.ok) {
         const res = (((sp.tests || [])[0] || {}).results || [{}])[0] || {};
-        const msg = res.error && res.error.message ? res.error.message.split('\n')[0] : 'failed';
-        bad.push(trail.concat(sp.title).join(' > ') + ': ' + msg);
+        const raw = res.error && res.error.message ? res.error.message : 'failed';
+        const msg = raw.split('\u001b').join('').split('\n').filter((x) => x.trim()).slice(0, 2).join(' / ');
+        bad.push(trail.concat(sp.title).join(' > ') + ': ' + msg.slice(0, 220));
       }
     });
     (suite.suites || []).forEach((x) => walk(x, trail.concat(x.title)));
   };
   (j.suites || []).forEach((x) => walk(x, [x.title]));
-  if (bad.length) out += '\nFailing:\n' + bad.map((b) => '- ' + b).join('\n') + '\n';
+  if (bad.length) out += '\nFailing:\n' + bad.map((x) => '- ' + x).join('\n') + '\n';
 } catch (e) {
   out += '\n(no playwright.json: the run may have crashed before reporting)\n';
 }

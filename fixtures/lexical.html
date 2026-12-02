@@ -1,0 +1,7 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>real Lexical</title>
+<div id="box" role="textbox" aria-label="Post your reply" style="min-height:40px;border:1px solid #999;padding:4px"></div>
+<button id="send" disabled>Reply</button>
+<script>document.getElementById('send').addEventListener('click', function () { window.__sent = (window.__sent || 0) + 1; });</script>
+<script src="/dist/lexical.js"></script>
