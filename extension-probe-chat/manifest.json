@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "ReplyMate probe v3 (chat, manual, optional)",
+  "version": "0.0.3",
+  "description": "Manual lab probe for Slack and Discord web. Use a test workspace/server only. Never sends, no network, no storage.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://app.slack.com/client/*",
+        "https://discord.com/channels/*"
+      ],
+      "js": ["probe.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
