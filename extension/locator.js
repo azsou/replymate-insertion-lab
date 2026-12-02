@@ -106,9 +106,18 @@
     });
     return max ? got / max : 0;
   }
+  // query through OPEN shadow roots (closed roots are unreachable for content scripts by design)
+  function deepAll(root, sel, out) {
+    out = out || [];
+    [].slice.call(root.querySelectorAll(sel)).forEach(function (e) { out.push(e); });
+    [].slice.call(root.querySelectorAll('*')).forEach(function (e) {
+      if (e.shadowRoot) deepAll(e.shadowRoot, sel, out);
+    });
+    return out;
+  }
   function relocate(loc, root) {
     root = root || document;
-    var all = [].slice.call(root.querySelectorAll('textarea,input,[contenteditable],[role=textbox]'));
+    var all = deepAll(root, 'textarea,input,[contenteditable],[role=textbox]');
     var cands = all.filter(function (el) { return editable(el) || el.getAttribute('role') === 'textbox'; }).filter(visible);
     var scored = cands.map(function (el) { return { el: el, s: score(loc, el) }; });
     scored.sort(function (a, b) { return b.s - a.s; });

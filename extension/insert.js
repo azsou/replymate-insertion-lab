@@ -6,8 +6,9 @@
     if (isTextControl(el)) return el.value;
     return el.innerText || el.textContent || '';
   }
+  // tolerant compare: CRLF and blank-line differences (paragraph editors) do not count as a mismatch
   function norm(s) {
-    return String(s).split('\r\n').join('\n').trim();
+    return String(s).split('\r\n').join('\n').replace(/\n+/g, '\n').trim();
   }
   function selectAll(el) {
     el.focus();
@@ -17,6 +18,16 @@
     r.selectNodeContents(el);
     sel.removeAllRanges();
     sel.addRange(r);
+  }
+  function settle(ms) {
+    return new Promise(function (r) { setTimeout(r, ms || 80); });
+  }
+  // App-state signal: a hint element (e.g. the Send button) that must flip to enabled.
+  function signalOn(sel) {
+    if (!sel) return null;
+    var b = document.querySelector(sel);
+    if (!b) return null;
+    return !b.disabled && b.getAttribute('aria-disabled') !== 'true';
   }
 
   var S = {
@@ -50,10 +61,20 @@
     }
   };
 
-  function run(el, text, strategy) {
+  // Rung order for rich editors is paste FIRST: in PR #2 run 1, execCommand ran first and corrupted
+  // Draft.js (removeChild error), so the later paste rung failed too. paste is harmless on editors that
+  // ignore it (plain contenteditable), so it is the safest first try; execCommand is the riskier second.
+  //
+  // A strategy only counts as success when ALL hold:
+  //  1) DOM readback equals the text, 2) the app-state signal flipped (when a signal selector is given),
+  //  3) after a further settle the text is still there (editor did not revert it).
+  // Otherwise try the next rung; if all fail, report fallback=copy (never claim success).
+  async function run(el, text, strategy, opts) {
+    opts = opts || {};
+    var before = signalOn(opts.signal);
     var ladder;
     if (strategy === 'auto') {
-      ladder = isTextControl(el) ? ['native-setter', 'exec-command'] : ['exec-command', 'paste', 'before-input'];
+      ladder = isTextControl(el) ? ['native-setter', 'exec-command'] : ['paste', 'exec-command', 'before-input'];
     } else {
       ladder = [strategy];
     }
@@ -63,15 +84,25 @@
       try {
         S[s](el, text);
       } catch (e) {
-        tried.push({ s: s, ok: false, err: String(e && e.message || e) });
+        tried.push({ s: s, ok: false, rb: false, sig: null, err: String(e && e.message || e) });
         continue;
       }
-      var rb = readBack(el);
-      var ok = norm(rb) === norm(text);
-      tried.push({ s: s, ok: ok, rb: String(rb).slice(0, 60) });
+      await settle(80);
+      var rbOk = norm(readBack(el)) === norm(text);
+      var sig = signalOn(opts.signal);
+      var sigOk = (sig === null || before === true) ? true : sig === true;
+      var ok = rbOk && sigOk;
+      if (ok) {
+        await settle(120);
+        var stillThere = norm(readBack(el)) === norm(text);
+        var sig2 = signalOn(opts.signal);
+        var sigStill = (sig2 === null || before === true) ? true : sig2 === true;
+        ok = stillThere && sigStill;
+      }
+      tried.push({ s: s, ok: ok, rb: rbOk, sig: sig });
       if (ok) return { ok: true, used: s, tried: tried };
     }
-    return { ok: false, used: null, tried: tried };
+    return { ok: false, used: null, tried: tried, fallback: 'copy' };
   }
 
   window.RM_INSERT = { run: run };

@@ -1,0 +1,7 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>X-like Draft.js (real selectors, not X code)</title>
+<div id="root" style="min-height:40px;border:1px solid #999"></div>
+<button id="send" data-testid="tweetButtonInline" aria-disabled="true" disabled>Reply</button>
+<script>document.getElementById('send').addEventListener('click', function () { window.__sent = (window.__sent || 0) + 1; });</script>
+<script src="/dist/xlike.js"></script>

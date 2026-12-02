@@ -1,0 +1,8 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>picker fixture inside an OPEN shadow root</title>
+<div id="host"></div>
+<script>
+  var root = document.getElementById('host').attachShadow({ mode: 'open' });
+  root.innerHTML = '<div id="real" contenteditable="true" role="textbox" aria-label="Post your reply" data-testid="tweetTextarea_0" style="min-height:36px;border:1px solid #999"></div>';
+</script>

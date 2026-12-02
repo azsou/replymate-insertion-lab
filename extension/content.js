@@ -7,16 +7,19 @@
   function out(o) {
     root.setAttribute('data-rm-result', JSON.stringify(o));
   }
+  function realTarget(e) {
+    // composedPath()[0] is the true target even inside an open shadow root
+    return (e.composedPath && e.composedPath()[0]) || e.target;
+  }
 
   document.addEventListener('rm-insert', function () {
-    try {
-      var c = cmd();
-      var el = document.querySelector(c.selector);
-      if (!el) return out({ ok: false, error: 'no element' });
-      out(window.RM_INSERT.run(el, c.text, c.strategy));
-    } catch (e) {
+    var c;
+    try { c = cmd(); } catch (e) { return out({ ok: false, error: 'bad cmd' }); }
+    var el = document.querySelector(c.selector);
+    if (!el) return out({ ok: false, error: 'no element' });
+    Promise.resolve(window.RM_INSERT.run(el, c.text, c.strategy, { signal: c.signal })).then(out, function (e) {
       out({ ok: false, error: String(e && e.message || e) });
-    }
+    });
   });
 
   document.addEventListener('rm-relocate', function () {
@@ -48,14 +51,15 @@
     box = null;
   }
   function onMove(e) {
-    if (e.target === box) return;
-    current = e.target;
+    var t = realTarget(e);
+    if (t === box) return;
+    current = t;
     place();
   }
   function onClick(e) {
     e.preventDefault();
     e.stopPropagation();
-    var el = current || e.target;
+    var el = current || realTarget(e);
     root.setAttribute('data-rm-picked', JSON.stringify(window.RM_LOCATOR.generate(el)));
     stop();
   }
