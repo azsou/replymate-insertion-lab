@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "ReplyMate Lab (test only)",
+  "version": "0.0.1",
+  "description": "Test harness for insertion and locator experiments. Not a product.",
+  "content_scripts": [
+    {
+      "matches": ["http://127.0.0.1/*", "http://localhost/*"],
+      "js": ["locator.js", "insert.js", "content.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ]
+}
