@@ -77,6 +77,9 @@
     [].slice.call(scope.querySelectorAll('button,[role=button]')).forEach(function (b) { if (visible(b)) m[key(b)] = enabled(b); });
     return m;
   }
+  function phCount(scope) {
+    return [].slice.call(scope.querySelectorAll('[data-slate-placeholder],[data-placeholder],[class*=laceholder]')).filter(visible).length;
+  }
   // flipped: a button that was disabled before is enabled now (strong).
   // appeared: no such flip, but a new enabled button showed up after the text went in (weaker, the page reacted).
   function sigState(before, after) {
@@ -132,6 +135,7 @@
       if (norm(readBack(el)) !== '') { show({ ok: false, verdict: 'refused', note: 'The box is not empty. Clear it first; the probe never overwrites your text.' }); return; }
       var d = describe(el);
       var before = snap(scopeFor(el));
+      var phBefore = phCount(scopeFor(el));
       var ladder = mode === 'auto' ? (isTC(el) ? ['native-setter', 'exec-command', 'paste'] : ['paste', 'exec-command', 'before-input']) : [mode];
       var tried = [], used = null, verdict = 'failed';
       for (var i = 0; i < ladder.length; i++) {
@@ -144,19 +148,22 @@
         var e3 = resolve(e2 || el, d);
         var stable = !!e3 && norm(readBack(e3)) === norm(TEXT);
         var sg = e3 ? sigState(before, snap(scopeFor(e3))) : { state: 'unknown', flipped: [] };
+        if ((sg.state === 'unknown' || sg.state === 'not-flipped') && e3 && phBefore > 0 && phCount(scopeFor(e3)) === 0) sg = { state: 'placeholder-gone', flipped: [] };
         rec.rb = rb; rec.stable = stable; rec.signal = sg.state; rec.flipped = sg.flipped;
         rec.where = (e3 && e3.closest('[role=dialog]')) ? 'dialog' : 'page';
         tried.push(rec);
         if (rb && stable && sg.state === 'flipped') { used = r; verdict = 'verified'; break; }
         if (rb && stable && sg.state === 'appeared') { used = r; verdict = 'verified-appeared'; break; }
+        if (rb && stable && sg.state === 'placeholder-gone') { used = r; verdict = 'verified-placeholder'; break; }
         if (rb && stable && sg.state === 'unknown') { used = r; verdict = 'dom-only-unverified'; break; }
         el = e3 || e2 || el;
       }
       var note = verdict === 'verified' ? 'Stopped at the first rung that passed all checks, so only this rung wrote the text. Clear the box yourself (Ctrl+A, Backspace). This probe never sends.'
         : verdict === 'verified-appeared' ? 'The text is in the box and a new enabled button appeared (see flipped). That is weaker than a disabled-to-enabled flip but shows the page reacted. Clear the box yourself.'
+        : verdict === 'verified-placeholder' ? 'The text is in the box and the placeholder text disappeared, so the editor reacted. Weaker than a button flip. Clear the box yourself.'
         : verdict === 'dom-only-unverified' ? 'Text is in the box but no button flipped or appeared, so app state is NOT verified. Look at the page: did a Send/Post button become active? Tell the chat. Clear the box yourself.'
         : 'No rung passed. Fallback would be copy-to-clipboard. Clear the box yourself.';
-      show({ ok: verdict === 'verified' || verdict === 'verified-appeared', verdict: verdict, used: used, host: location.hostname, path: location.pathname, element: d, tried: tried, note: note });
+      show({ ok: verdict === 'verified' || verdict === 'verified-appeared' || verdict === 'verified-placeholder', verdict: verdict, used: used, host: location.hostname, path: location.pathname, element: d, tried: tried, note: note });
     } finally { busy = false; }
   }
   var runBtn = root.getElementById('run');
