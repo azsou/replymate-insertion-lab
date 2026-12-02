@@ -22,32 +22,43 @@ try {
   note({ name: 'react-textarea', ok: false, error: String(e.message).slice(0, 300) });
 }
 
-// Real editors live in their own package so one broken install cannot take the whole lab down.
-let installed = true;
-try {
-  execSync('npm install --no-audit --no-fund', { cwd: 'fixtures/editors', stdio: 'pipe' });
-} catch (e) {
-  installed = false;
-  note({ name: 'editors-install', ok: false, error: String(e.stderr || e.message).slice(-400) });
-}
-
-const EDITORS = [
-  ['lexical', 'lexical.jsx', ['lexical', '@lexical/rich-text']],
-  ['quill', 'quill.jsx', ['quill']],
-  ['tiptap', 'tiptap.jsx', ['@tiptap/core', '@tiptap/starter-kit']],
-  ['draft', 'draft.jsx', ['draft-js', 'react']],
-  ['xlike', 'xlike.jsx', ['draft-js']],
+// Each group is its own npm package so one broken install cannot take the whole lab down.
+const GROUPS = [
+  {
+    dir: 'fixtures/editors',
+    list: [
+      ['lexical', 'lexical.jsx', ['lexical', '@lexical/rich-text']],
+      ['quill', 'quill.jsx', ['quill']],
+      ['tiptap', 'tiptap.jsx', ['@tiptap/core', '@tiptap/starter-kit']],
+      ['draft', 'draft.jsx', ['draft-js', 'react']],
+      ['xlike', 'xlike.jsx', ['draft-js']],
+    ],
+  },
+  {
+    dir: 'fixtures/slate',
+    list: [['slate', 'slate.jsx', ['slate', 'slate-react', 'react']]],
+  },
 ];
-for (const [name, entry, pkgs] of EDITORS) {
-  if (!installed) { note({ name, ok: false, error: 'install failed' }); continue; }
+
+for (const g of GROUPS) {
+  let installed = true;
   try {
-    await build({ ...common, entryPoints: ['fixtures/editors/src/' + entry], outfile: 'fixtures/dist/' + name + '.js' });
-    const versions = pkgs.map((p) => {
-      try { return p + '@' + JSON.parse(fs.readFileSync('fixtures/editors/node_modules/' + p + '/package.json', 'utf8')).version; }
-      catch (e) { return p + '@?'; }
-    }).join(', ');
-    note({ name, ok: true, versions });
+    execSync('npm install --no-audit --no-fund', { cwd: g.dir, stdio: 'pipe' });
   } catch (e) {
-    note({ name, ok: false, error: String(e.message).slice(0, 400) });
+    installed = false;
+    note({ name: g.dir + ' install', ok: false, error: String(e.stderr || e.message).slice(-400) });
+  }
+  for (const [name, entry, pkgs] of g.list) {
+    if (!installed) { note({ name, ok: false, error: 'install failed' }); continue; }
+    try {
+      await build({ ...common, entryPoints: [g.dir + '/src/' + entry], outfile: 'fixtures/dist/' + name + '.js' });
+      const versions = pkgs.map((p) => {
+        try { return p + '@' + JSON.parse(fs.readFileSync(g.dir + '/node_modules/' + p + '/package.json', 'utf8')).version; }
+        catch (e) { return p + '@?'; }
+      }).join(', ');
+      note({ name, ok: true, versions });
+    } catch (e) {
+      note({ name, ok: false, error: String(e.message).slice(0, 400) });
+    }
   }
 }

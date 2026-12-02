@@ -1,0 +1,10 @@
+{
+  "name": "lab-slate",
+  "private": true,
+  "dependencies": {
+    "slate": "latest",
+    "slate-react": "latest",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
+}

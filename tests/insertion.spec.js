@@ -16,6 +16,7 @@ const FIXTURES = [
   { name: 'draft-js', url: '/draft.html', target: '#root .public-DraftEditor-content', dist: 'draft' },
   // Draft.js wearing the selectors observed on real X (data-testid tweetTextarea_0 / tweetButtonInline)
   { name: 'draft-x-like', url: '/x-like.html', target: '[data-testid="tweetTextarea_0"]', signal: '[data-testid="tweetButtonInline"]', dist: 'xlike' },
+  { name: 'slate', url: '/slate.html', target: '[data-slate-editor="true"]', dist: 'slate' },
 ];
 
 for (const fx of FIXTURES) {
