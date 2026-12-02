@@ -23,7 +23,13 @@
   document.addEventListener('mousedown', track, true);
 
   function visible(el) { return el.getClientRects().length > 0; }
-  function readBack(el) { return isTC(el) ? el.value : (el.innerText || el.textContent || ''); }
+  function strip(s) { return s.split(String.fromCharCode(0x200b)).join('').split(String.fromCharCode(0xfeff)).join('').split(String.fromCharCode(0xa0)).join(' '); }
+  function readBack(el) {
+    if (isTC(el)) return el.value;
+    var c = el.cloneNode(true);
+    [].slice.call(c.querySelectorAll('[contenteditable=false],[data-slate-placeholder],[data-placeholder]')).forEach(function (n) { n.remove(); });
+    return strip(c.textContent || '');
+  }
   function norm(s) { s = String(s).split('\r\n').join('\n').trim(); while (s.indexOf('\n\n') >= 0) s = s.split('\n\n').join('\n'); return s; }
   function settle(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function fw(el) {
