@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "ReplyMate probe v3 (social, manual)",
+  "version": "0.0.3",
+  "description": "Manual lab probe: you click into a reply box, press Run once. Never sends, no network, no storage.",
+  "content_scripts": [
+    {
+      "matches": [
+        "https://x.com/*",
+        "https://www.threads.com/*",
+        "https://www.threads.net/*",
+        "https://www.instagram.com/*",
+        "https://www.xiaohongshu.com/*",
+        "https://weibo.com/*",
+        "https://www.weibo.com/*",
+        "https://m.weibo.cn/*"
+      ],
+      "js": ["probe.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
