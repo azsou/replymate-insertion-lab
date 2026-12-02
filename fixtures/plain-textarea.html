@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>plain textarea</title>
+<textarea id="box" aria-label="Post your reply"></textarea>
+<button id="send" disabled>Reply</button>
+<script>
+  var b = document.getElementById('box'), s = document.getElementById('send');
+  b.addEventListener('input', function () { s.disabled = !b.value.trim(); });
+  s.addEventListener('click', function () { window.__sent = (window.__sent || 0) + 1; });
+</script>

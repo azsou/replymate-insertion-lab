@@ -1,0 +1,10 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>plain contenteditable</title>
+<div id="box" contenteditable="true" role="textbox" aria-label="Post your reply" style="min-height:40px;border:1px solid #999;padding:4px"></div>
+<button id="send" disabled>Reply</button>
+<script>
+  var b = document.getElementById('box'), s = document.getElementById('send');
+  b.addEventListener('input', function () { s.disabled = !b.innerText.trim(); });
+  s.addEventListener('click', function () { window.__sent = (window.__sent || 0) + 1; });
+</script>

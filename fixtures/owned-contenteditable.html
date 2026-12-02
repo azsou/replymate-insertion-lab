@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>editor-owned contenteditable (Lexical/Draft-like model, simplified)</title>
+<div id="box" contenteditable="true" role="textbox" aria-label="Post your reply" style="min-height:40px;border:1px solid #999;padding:4px"></div>
+<button id="send" disabled>Reply</button>
+<script>
+  var box = document.getElementById('box'), send = document.getElementById('send');
+  var state = '';
+  function render() {
+    box.textContent = state;
+    send.disabled = !state.trim();
+    var r = document.createRange();
+    r.selectNodeContents(box);
+    r.collapse(false);
+    var sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+  }
+  function replaceIfSelected() {
+    var sel = window.getSelection();
+    if (sel.rangeCount && !sel.isCollapsed && box.contains(sel.anchorNode)) state = '';
+  }
+  box.addEventListener('beforeinput', function (e) {
+    e.preventDefault();
+    if (e.inputType === 'insertText' && e.data != null) {
+      replaceIfSelected();
+      state += e.data;
+    } else if (e.inputType === 'insertFromPaste') {
+      var t = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
+      replaceIfSelected();
+      state += t;
+    } else if (e.inputType === 'deleteContentBackward') {
+      state = state.slice(0, -1);
+    }
+    render();
+  });
+  box.addEventListener('paste', function (e) {
+    e.preventDefault();
+    replaceIfSelected();
+    state += e.clipboardData.getData('text/plain');
+    render();
+  });
+  send.addEventListener('click', function () { window.__sent = (window.__sent || 0) + 1; });
+</script>
