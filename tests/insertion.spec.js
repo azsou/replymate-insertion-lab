@@ -14,6 +14,8 @@ const FIXTURES = [
   { name: 'quill', url: '/quill.html', target: '#box .ql-editor', dist: 'quill' },
   { name: 'tiptap', url: '/tiptap.html', target: '#box .ProseMirror', dist: 'tiptap' },
   { name: 'draft-js', url: '/draft.html', target: '#root .public-DraftEditor-content', dist: 'draft' },
+  // Draft.js wearing the selectors observed on real X (data-testid tweetTextarea_0 / tweetButtonInline)
+  { name: 'draft-x-like', url: '/x-like.html', target: '[data-testid="tweetTextarea_0"]', signal: '[data-testid="tweetButtonInline"]', dist: 'xlike' },
 ];
 
 for (const fx of FIXTURES) {
@@ -26,7 +28,7 @@ for (const fx of FIXTURES) {
       page.on('pageerror', (e) => record('pageerrors.jsonl', { fixture: fx.name, strategy, error: String(e.message).slice(0, 200) }));
       await page.goto(BASE + fx.url);
       await page.waitForSelector(fx.target, { timeout: 8000 });
-      const res = await rm(page, 'rm-insert', { selector: fx.target, text: TEXT, strategy, signal: '#send' });
+      const res = await rm(page, 'rm-insert', { selector: fx.target, text: TEXT, strategy, signal: fx.signal || '#send' });
       await page.waitForTimeout(200);
       const appState = await page.locator('#send').isEnabled();
       const sent = await page.evaluate(() => window.__sent || 0);

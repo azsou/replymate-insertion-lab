@@ -36,6 +36,7 @@ const EDITORS = [
   ['quill', 'quill.jsx', ['quill']],
   ['tiptap', 'tiptap.jsx', ['@tiptap/core', '@tiptap/starter-kit']],
   ['draft', 'draft.jsx', ['draft-js', 'react']],
+  ['xlike', 'xlike.jsx', ['draft-js']],
 ];
 for (const [name, entry, pkgs] of EDITORS) {
   if (!installed) { note({ name, ok: false, error: 'install failed' }); continue; }
