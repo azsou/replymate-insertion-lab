@@ -13,6 +13,7 @@ const l = readJsonl('locator.jsonl');
 const b = readJsonl('build.jsonl');
 const pe = readJsonl('pageerrors.jsonl');
 const ml = readJsonl('multiline.jsonl');
+const ed = readJsonl('edge.jsonl');
 let out = '<!-- rm-lab-report -->\n## ReplyMate insertion lab: results\n\n';
 
 out += '### Build\n\n| fixture | ok | detail |\n|---|---|---|\n';
@@ -41,6 +42,11 @@ if (pe.length) {
 if (ml.length) {
   out += '\n### Multi-line text (auto ladder, measured)\n\n| fixture | verified ok | rung sequence | editor model matches | DOM matches |\n|---|---|---|---|---|\n';
   for (const r of ml) out += '| ' + r.fixture + ' | ' + r.ok + ' | ' + r.seq + ' | ' + r.modelOk + ' | ' + r.domOk + ' |\n';
+}
+
+if (ed.length) {
+  out += '\n### Edge cases (measured, informational, lab ladder)\n\n| case | fixture | result |\n|---|---|---|\n';
+  for (const r of ed) out += '| ' + r.case + ' | ' + r.fixture + ' | ' + String(r.result).split('|').join('/').split('\n').join(' ').slice(0, 330) + ' |\n';
 }
 
 out += '\n### Locator re-find after DOM changes\n\n| scenario | status | ratio | gap | matched id | expected behavior |\n|---|---|---|---|---|---|\n';
