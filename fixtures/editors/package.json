@@ -3,7 +3,7 @@
   "private": true,
   "dependencies": {
     "lexical": "0.53.0",
-    "@lexical/rich-text": "0.53.0",
+    "@lexical/rich-text": "0.54.0",
     "@lexical/history": "0.53.0",
     "quill": "2.0.3",
     "@tiptap/core": "3.35.1",
